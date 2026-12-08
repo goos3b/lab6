@@ -1,0 +1,29 @@
+{
+  "2": {
+    "id": 2,
+    "date": "2026-11-02",
+    "product": "ДТ",
+    "volume": 5100.0,
+    "destination": "Станция Войновка",
+    "transport": "жд",
+    "status": "отменено"
+  },
+  "4": {
+    "id": 4,
+    "date": "2026-11-20",
+    "product": "мазут М-100",
+    "volume": 7300.0,
+    "destination": "Порт Приморск",
+    "transport": "вода",
+    "status": "план"
+  },
+  "5": {
+    "id": 5,
+    "date": "2026-11-25",
+    "product": "краска",
+    "volume": 900.0,
+    "destination": "ТНС Челябинск",
+    "transport": "авто",
+    "status": "план"
+  }
+}
