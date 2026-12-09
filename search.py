@@ -11,8 +11,23 @@ def by_product(reg, value):
     return set(reg.by_product.get(value, ()))
 
 
-def by_destination(reg, value):
+# search.py — точный индекс остаётся; подстрока = проход по records
+def by_destination_exact(reg, value):
+    # Точный индекс «значение -> множество id»: один dict.get, O(1).
     return set(reg.by_destination.get(value, ()))
+
+
+def by_destination(reg, value):
+    # Подстрока пункта назначения (5.2 №3). Точный индекс не подходит:
+    # под каждый запрос пришлось бы строить новый словарь ключей —
+    # это перестройка (ротация) словаря, а не индекс. Честный ответ —
+    # проход по records с `in`, O(n) на запрос.
+    needle = value.strip()
+    if not needle:
+        return set()
+    return {sid for sid, rec in reg.records.items()
+            if needle in rec["destination"]}
+
 
 
 def by_status(reg, value):

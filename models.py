@@ -9,7 +9,11 @@ _DEFAULTS = {
     "statuses": ["план", "погрузка", "в пути", "доставлено", "отменено"],
     "transports": ["жд", "авто", "труба", "вода"],
 }
-
+# models.py — слой справочников: значения в данных, пополнение и удаление на лету
+def _save_dicts():
+    with open(DICT_PATH, "w", encoding="utf-8") as fh:
+        json.dump({k: sorted(v) for k, v in DICTS.items()},
+                  fh, ensure_ascii=False, indent=2)
 def _load_dicts():
     if not os.path.exists(DICT_PATH):
         return {k: set(v) for k, v in _DEFAULTS.items()}
@@ -26,14 +30,21 @@ DATE_FMT = "%Y-%m-%d"
 
 def add_reference(name, value):
     if name not in DICTS:
-        raise KeyError(f"Нет такого справочника: {name}")
-    
-    # Проверка: если значение уже есть -> возвращаем False (выведется "уже есть")
+        raise KeyError(f"нет такого справочника: {name!r}")
     if value in DICTS[name]:
         return False
-    
-    # Добавляем только в память (множество)
     DICTS[name].add(value)
+    _save_dicts()
+    return True
+def remove_reference(name, value):
+    # Слой справочника: убирает значение из DICTS и пишет dicts.json.
+    # Ссылки записей НЕ трогает — это слой индексов (Registry.remove_reference).
+    if name not in DICTS:
+        raise KeyError(f"нет такого справочника: {name!r}")
+    if value not in DICTS[name]:
+        return False
+    DICTS[name].discard(value)
+    _save_dicts()
     return True
 
 def make_shipment(shipment_id, date, product, volume, destination, transport, status):

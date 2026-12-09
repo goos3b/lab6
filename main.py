@@ -4,7 +4,9 @@ from models import make_shipment  # Оставляем только make_shipmen
 from storage import Registry
 from search import multi
 from sorting import sort_ids, sort_by_keys
-from report import table, summary
+from report import table, summary, export_summary
+from sorting import sort_by_keys, binary_search
+
 
 
 def seed(reg):
@@ -50,7 +52,7 @@ def cmd_delete(reg):
 
 
 def cmd_list_all(reg):
-    ids = sort_ids(reg, reg.all_ids(), "date")
+    ids = sort_by_keys(reg, reg.all_ids(), "date")
     print(table(reg, ids) if ids else "реестр пуст")
     print(f"записей: {len(ids)}")
 
@@ -105,7 +107,7 @@ def cmd_edit_shipment(reg):
 def cmd_search(reg):
     print("Пустой критерий = не учитывать.")
     product = ask("Продукт: ").strip() or None
-    dest = ask("Пункт назначения: ").strip() or None
+    dest = ask("Пункт назначения (подстрока): ").strip() or None
     status = ask("Статус: ").strip() or None
     d_from = ask("Дата с: ").strip() or None
     d_to = ask("Дата по: ").strip() or None
@@ -133,7 +135,7 @@ def cmd_sort(reg):
         keys.append(second)
 
     try:
-        ids = sort_by_keys(reg, reg.all_ids(), keys, reverse=(direction == "desc"))
+        ids = sort_by_keys(reg, reg.all_ids(), *keys, reverse=(direction == "desc"))
     except ValueError as exc:
         print(exc)
         return
@@ -153,7 +155,54 @@ def cmd_summary(reg):
     for status, tons in sorted(s["volume_by_status"].items()):
         print(f"  {status:<12} {tons:.0f}")
     print(f"Уникальных пунктов назначения: {s['unique_destinations']}")
-    print(f"записей: {s['shipments']}")
+    print(f"записей: {s['shipments']}") 
+
+def cmd_export(reg):
+    ids = reg.all_ids()
+    if not ids:
+        print("реестр пуст — экспорт отключён")
+        return
+    if export_summary(reg, ids):
+        print("сводка записана в summary.json")
+    else:
+        print("не удалось записать сводку")
+
+
+def cmd_edit(reg):
+    try:
+        sid = int(ask("ID записи: "))
+    except ValueError:
+        print("ID - целое число")
+        return
+    rec = reg.get(sid)
+    if rec is None:
+        print("запись не найдена")
+        return
+    fields = {}
+    fields["date"] = ask(f"Дата [{rec['date']}]: ") or rec["date"]
+    fields["product"] = ask(f"Продукт [{rec['product']}]: ") or rec["product"]
+    vol = ask(f"Объём [{rec['volume']}]: ") or str(rec["volume"])
+    fields["volume"] = float(vol)
+    fields["destination"] = ask(f"Пункт назначения [{rec['destination']}]: ") or rec["destination"]
+    fields["transport"] = ask(f"Транспорт [{rec['transport']}]: ") or rec["transport"]
+    fields["status"] = ask(f"Статус [{rec['status']}]: ") or rec["status"]
+    try:
+        new_rec = make_shipment(sid, fields["date"], fields["product"], fields["volume"],
+                                fields["destination"], fields["transport"], fields["status"])
+    except (ValueError, KeyError) as exc:
+        print(f"ошибка: {exc}")
+        return
+    reg.edit(sid, **{k: v for k, v in new_rec.items() if k != "id"})
+    print("запись обновлена")
+
+def cmd_add_reference(reg):
+    name = ask("Справочник: ")
+    value = ask("Значение: ")
+    try:
+        ok = reg.add_reference(name, value)
+        print("добавлено" if ok else "такое значение уже есть")
+    except KeyError as exc:
+        print(f"ошибка: {exc}")
 
 
 def main():
@@ -178,10 +227,11 @@ def main():
         "4": (cmd_search, "Поиск по критериям"),
         "5": (cmd_sort, "Сортировка"),
         "6": (cmd_summary, "Сводка"),
-        # Пункт 7 (старое пополнение) УДАЛЕН, так как логика переехала в класс Registry
+        "7": (cmd_add_reference, "Добавить значение в справочник"),
         "8": (cmd_remove_ref, "Удалить значение из справочника (защита от ссылок)"),
         "9": (cmd_edit_shipment, "Редактировать запись (ID + поле + значение)"),
-        "0": (None, "Выход"),
+        "0": (cmd_export, "Экспорт сводки (summary.json)"),
+        "q": (None, "Выход"),
     }
 
     while True:
@@ -191,7 +241,7 @@ def main():
 
         choice = input(">\\> ").strip()
 
-        if choice == "0":
+        if choice == "q":
             break
 
         entry = menu.get(choice)
@@ -205,3 +255,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

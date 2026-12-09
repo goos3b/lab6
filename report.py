@@ -1,4 +1,7 @@
 """Реестр (таблица) и сводка по отгрузкам."""
+import json
+import os
+
 
 from collections import defaultdict
 
@@ -28,3 +31,14 @@ def summary(reg, ids):
         "unique_destinations": len(destinations),
         "shipments": len(ids),
     }
+# report.py — экспорт сводки, та же схема записи, что у реестра и dicts.json
+def export_summary(reg, ids, path=None):
+    # Меню 0 (5.2 №4). Пустой реестр -> False ДО открытия файла:
+    # пустой файл-огрызок не создаётся.
+    if not ids:
+        return False
+    if path is None:
+        path = os.path.join(os.path.dirname(reg.path) or ".", "summary.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(summary(reg, ids), fh, ensure_ascii=False, indent=2)
+    return True
