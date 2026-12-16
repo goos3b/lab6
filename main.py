@@ -14,7 +14,7 @@ def seed(reg):
         ("2026-10-05", "АИ-92", 2400, "НПЗ Омск", "жд", "доставлено"),
         ("2026-11-02", "ДТ", 5100, "Станция Войновка", "жд", "в пути"),
         ("2026-11-18", "АИ-95", 1800, "НПЗ Омск", "авто", "погрузка"),
-        ("2026-11-20", "мазут М-100", 7300, "Порт Приморск", "вода", "план"),
+        ("2026-11-20", "Мазут М-100", 7300, "Порт Приморск", "вода", "план"),
         ("2026-11-25", "СУГ", 900, "ТНС Челябинск", "авто", "план"),
     ]
     for date, product, volume, dest, transport, status in demo:
@@ -59,18 +59,19 @@ def cmd_list_all(reg):
 
 # --- НОВАЯ КОМАНДА 8: Удаление значения из справочника ---
 def cmd_remove_ref(reg):
-    """Команда 8: удаление значения из справочника с пометкой записей"""
-    name = ask("Справочник (products/statuses/transports): ")
+    """Команда 8: удаление значения из справочника с защитой от ссылок."""
+    name = ask("Справочник (products/statuses/transports): ").strip()
     if name not in ["products", "statuses", "transports"]:
         print("Неверное имя справочника")
         return
-    
-    value = ask("Значение для удаления: ")
-    try:
-        reg.remove_reference(name, value)
-        print(f"Значение '{value}' удалено из '{name}'. Записи помечены, индексы перестроены.")
-    except ValueError as e:
-        print(f"Ошибка: {e}")
+
+    value = ask("Значение для удаления: ").strip()
+    ok, reason = reg.remove_reference(name, value)
+    if ok:
+        print(f"Значение '{value}' удалено из '{name}'.")
+    else:
+        print(f"Отказ: {reason}")
+
 
 
 # --- НОВАЯ КОМАНДА 9: Редактирование записи ---
@@ -155,6 +156,9 @@ def cmd_summary(reg):
     for status, tons in sorted(s["volume_by_status"].items()):
         print(f"  {status:<12} {tons:.0f}")
     print(f"Уникальных пунктов назначения: {s['unique_destinations']}")
+    total_p = sum(s["volume_by_product"].values())
+    total_s = sum(s["volume_by_status"].values())
+    print(f"Контрольное равенство: {total_p:g} = {total_s:g}")
     print(f"записей: {s['shipments']}") 
 
 def cmd_export(reg):

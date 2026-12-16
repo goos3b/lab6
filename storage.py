@@ -170,6 +170,14 @@ class Registry:
         with open(self.dicts_path, "w", encoding="utf-8") as fh:
             json.dump(serializable_refs, fh, ensure_ascii=False, indent=2)
 
+    def add_reference(self, name, value):
+        """Добавляет значение в справочник через models. Возвращает False, если уже есть."""
+        ok = models.add_reference(name, value)
+        self.load_refs()
+        return ok
+
+
+
     def remove_reference(self, name, value):
         """Удаление значения из справочника с защитой от ссылок.
         Возвращает (ok, reason): ok=False, если значение используется записями."""

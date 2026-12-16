@@ -1,5 +1,7 @@
 import json
 import os
+import models
+
 
 FIELDS = ("id", "date", "product", "volume", "destination", "transport", "status")
 DICT_PATH = "dicts.json"
@@ -29,6 +31,7 @@ TRANSPORT = DICTS["transports"]
 DATE_FMT = "%Y-%m-%d"
 
 def add_reference(name, value):
+    # Слой справочника: добавляет значение в DICTS и пишет dicts.json.
     if name not in DICTS:
         raise KeyError(f"нет такого справочника: {name!r}")
     if value in DICTS[name]:
@@ -36,6 +39,8 @@ def add_reference(name, value):
     DICTS[name].add(value)
     _save_dicts()
     return True
+
+
 def remove_reference(name, value):
     # Слой справочника: убирает значение из DICTS и пишет dicts.json.
     # Ссылки записей НЕ трогает — это слой индексов (Registry.remove_reference).
